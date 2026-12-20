@@ -1,3 +1,5 @@
+import { readTwitterPost } from "@/lib/twitter-read";
+
 // Server-side utility for updating trendscreen stats
 // This runs on the server and is not exposed to the client
 
@@ -76,48 +78,9 @@ async function fetchTwitterStats(
   tweetId: string
 ): Promise<TwitterStats | null> {
   try {
-    const apiKey = process.env.NEXT_PUBLIC_TWITTERAPI_BEARER_TOKEN;
-    const url = `https://api.twitterapi.io/twitter/tweets?tweet_ids=${tweetId}`;
-
-    const response = await fetch(url, {
-      headers: {
-        "X-API-Key": apiKey as string,
-      },
-    });
-
-    if (!response.ok) {
-      console.error(`Twitter API error: ${response.status}`);
-      return null;
-    }
-
-    const data = await response.json();
-    const tweets = Array.isArray(data?.tweets) ? data.tweets : [data?.tweets];
-
-    if (tweets.length > 1) {
-      // Sum all fields if array
-      return tweets.reduce(
-        (acc: TwitterStats, tweet: any) => ({
-          id: tweetId,
-          likes: acc.likes + (tweet.likeCount ?? 0),
-          views: acc.views + (tweet.viewCount ?? 0),
-          replies: acc.replies + (tweet.replyCount ?? 0),
-          reposts: acc.reposts + (tweet.retweetCount ?? 0),
-          quotes: acc.quotes + (tweet.quoteCount ?? 0),
-          bookmarks: acc.bookmarks + (tweet.bookmarkCount ?? 0),
-        }),
-        {
-          id: tweetId,
-          likes: 0,
-          views: 0,
-          replies: 0,
-          reposts: 0,
-          quotes: 0,
-          bookmarks: 0,
-        }
-      );
-    }
-
-    const tweet = tweets?.[0] ?? {};
+    const response = await readTwitterPost(tweetId);
+    if (!response.ok) return null;
+    const { tweets: [tweet] } = await response.json();
     return {
       id: tweetId,
       likes: tweet.likeCount ?? 0,

@@ -1,4 +1,5 @@
-import { NextRequest, NextResponse } from "next/server";
+import { readTwitterPost } from "@/lib/twitter-read";
+import { type NextRequest, NextResponse } from "next/server";
 
 const RATE_LIMIT = 10; // max requests
 const WINDOW_MS = 60 * 1000; // per minute
@@ -27,15 +28,5 @@ export async function GET(req: NextRequest) {
     return NextResponse.json({ error: "Missing tweet_id" }, { status: 400 });
   }
 
-  const apiKey = process.env.NEXT_PUBLIC_TWITTERAPI_BEARER_TOKEN;
-  const url = `https://api.twitterapi.io/twitter/tweets?tweet_ids=${tweetId}`;
-
-  const res = await fetch(url, {
-    headers: {
-      "X-API-Key": apiKey as string,
-    },
-  });
-
-  const data = await res.json();
-  return NextResponse.json(data, { status: res.status });
+  return readTwitterPost(tweetId);
 }
